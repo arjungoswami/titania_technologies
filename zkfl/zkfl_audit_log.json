@@ -1,0 +1,244 @@
+{
+  "zkfl_health_audit_log": [
+    {
+      "round_id": 1,
+      "timestamp": 1776572634,
+      "client_commitments": {
+        "hospital_A": "f1a24bdea0d7b544bed68f88a847726d6e0278156c168e7fb0c4d971e9ad3d13",
+        "hospital_B": "da7fe31faa6eb2ad067a164dbe68f093ddc6fa1e30618843e6cf8c248562caea",
+        "hospital_C": "fee4cfe22bbf3fedfb4fc686bb0a13d938cb2e1c0884781babe582a96c87de43"
+      },
+      "client_count": 3,
+      "client_sizes": {
+        "hospital_A": 640,
+        "hospital_B": 480,
+        "hospital_C": 240
+      },
+      "global_model_hash": "20e7c471d09af5d69c2b9eb83c23671abdf992fcb75d017372d4ef02764e55e9",
+      "proof": "7144501502467665e154c333b31bcb28eb3a8af2c57262517801f307a75d1302",
+      "proof_type": "simulated_sha256",
+      "proof_valid": true,
+      "aggregation_rule": "FedAvg_weighted_average",
+      "metrics": {
+        "auc": 0.5158063392546152,
+        "accuracy": 0.4215277777777778
+      }
+    },
+    {
+      "round_id": 2,
+      "timestamp": 1776572635,
+      "client_commitments": {
+        "hospital_A": "d0f8e165d0e17432b98691fdb0b1edbfa98c8b0d534b17390e8b81a085bf91c2",
+        "hospital_B": "d80335e6a3f2373901f7613455d942c59103e085a77d7d9bacdbaad07019f4e6",
+        "hospital_C": "31b9c76fec79d2b25aa6a5d04f7c380f2bbe4ce2c04e79a4236c01f8d787ed97"
+      },
+      "client_count": 3,
+      "client_sizes": {
+        "hospital_A": 640,
+        "hospital_B": 480,
+        "hospital_C": 240
+      },
+      "global_model_hash": "930cdcf2d65b347753dde8d524ec96fc8d4f10a986483d1666e293bb012f0df8",
+      "proof": "61aed244fb223319d3b5dba45cc65bc2e4a77684c0ca617af8fefb98691b75a2",
+      "proof_type": "simulated_sha256",
+      "proof_valid": true,
+      "aggregation_rule": "FedAvg_weighted_average",
+      "metrics": {
+        "auc": 0.5168458195144852,
+        "accuracy": 0.4381944444444445
+      }
+    },
+    {
+      "round_id": 3,
+      "timestamp": 1776572635,
+      "client_commitments": {
+        "hospital_A": "3f79b481aa76291eec5b40bb16eaa9e91596da5815738abd41af561d4af44e86",
+        "hospital_B": "89fa344c11e592a973e5c6cc93248baefdf8cbb338d727aae64f28b07f1f1c66",
+        "hospital_C": "62991c407ec8a24bce9d83fd812fea5ff9f8e6fc4b43d1849762c8a153651387"
+      },
+      "client_count": 3,
+      "client_sizes": {
+        "hospital_A": 640,
+        "hospital_B": 480,
+        "hospital_C": 240
+      },
+      "global_model_hash": "020dacafefbbf3d3578c4c795578b5ba5c454c2b72c731d350f3245bedfbb35d",
+      "proof": "6b89df67d90e79c55312497ca20b0ff3b66650c46765ed17f4242af536765001",
+      "proof_type": "simulated_sha256",
+      "proof_valid": true,
+      "aggregation_rule": "FedAvg_weighted_average",
+      "metrics": {
+        "auc": 0.516999076219466,
+        "accuracy": 0.4430555555555556
+      }
+    },
+    {
+      "round_id": 4,
+      "timestamp": 1776572635,
+      "client_commitments": {
+        "hospital_A": "294c65bc8cf83f63bd4fc6930ed44dd2e0edd86907a35505bc1c4cd42a1b2acc",
+        "hospital_B": "e91d2afb34691ea486465addbb68d515dc3d1974ce7785b8fb4c811f8e79df37",
+        "hospital_C": "cd8ae66f0c2bc0d2c69093b735c99cd875408704d176279f04233c3e6e121828"
+      },
+      "client_count": 3,
+      "client_sizes": {
+        "hospital_A": 640,
+        "hospital_B": 480,
+        "hospital_C": 240
+      },
+      "global_model_hash": "6ffe2f0ab22c56ae93c7ccb1afc21693242c01fc8f250a7660799860ea8db35f",
+      "proof": "13c48ee67059769019827ca9bd6f29de00b553fa25a31bd2cae8b6c949097e83",
+      "proof_type": "simulated_sha256",
+      "proof_valid": true,
+      "aggregation_rule": "FedAvg_weighted_average",
+      "metrics": {
+        "auc": 0.516999076219466,
+        "accuracy": 0.4527777777777778
+      }
+    },
+    {
+      "round_id": 5,
+      "timestamp": 1776572635,
+      "client_commitments": {
+        "hospital_A": "70d9daadca5a97606873c903a16211f56f69685eaf0411d3c2b5126fb147e039",
+        "hospital_B": "6d386e37976d40f41c6aef4f6792a79916aaca9e0ea69e0597faf9ad3d343094",
+        "hospital_C": "b38d9c22c4c9bf8a457987a3a3563bcb2ab4d1f61c8175528e77b9037b6c608c"
+      },
+      "client_count": 3,
+      "client_sizes": {
+        "hospital_A": 640,
+        "hospital_B": 480,
+        "hospital_C": 240
+      },
+      "global_model_hash": "32e661c3856033b0fd65bd96f6e5ad18b170d856afc571acc18e842ccc298986",
+      "proof": "b0bf5be79a7a5dffc55a117d2a9c39374c9b361e686b48509454b1af519f0bd6",
+      "proof_type": "simulated_sha256",
+      "proof_valid": true,
+      "aggregation_rule": "FedAvg_weighted_average",
+      "metrics": {
+        "auc": 0.5160934684173065,
+        "accuracy": 0.4604166666666667
+      }
+    },
+    {
+      "round_id": 6,
+      "timestamp": 1776572635,
+      "client_commitments": {
+        "hospital_A": "041db1ecd3fb22bd9762185e87f89546665422238abe27466b74dff8310080cd",
+        "hospital_B": "9559f559c314a0677e4447baeda2439241c3e457b331dc3d77d79d73e932becf",
+        "hospital_C": "c8c2e06f6f200ce581908d50fd184c6be91032044a69b6c52df1f1c973ac9428"
+      },
+      "client_count": 3,
+      "client_sizes": {
+        "hospital_A": 640,
+        "hospital_B": 480,
+        "hospital_C": 240
+      },
+      "global_model_hash": "0ac82c60a4752cccde35de14c13f73fc8cb690f347b98ca09d5ad83eba357512",
+      "proof": "2bb784f1a69f59859f1877ebfb17c2a4ae73fcad1a40dfaa31b1b9f00ba1a6b9",
+      "proof_type": "simulated_sha256",
+      "proof_valid": true,
+      "aggregation_rule": "FedAvg_weighted_average",
+      "metrics": {
+        "auc": 0.5167064952372299,
+        "accuracy": 0.48333333333333334
+      }
+    },
+    {
+      "round_id": 7,
+      "timestamp": 1776572635,
+      "client_commitments": {
+        "hospital_A": "01a2fb3af0abee41e2e855854f77e4b2016808b62ef2da67c47f013d0941f0ac",
+        "hospital_B": "b905a12c359a48cb794f4605e6e5a9b065f673a77fb90d3250b33f51526ad934",
+        "hospital_C": "82258cd84295732564812ba111fc42a31db4cb42eb886c558ae397464d25255a"
+      },
+      "client_count": 3,
+      "client_sizes": {
+        "hospital_A": 640,
+        "hospital_B": 480,
+        "hospital_C": 240
+      },
+      "global_model_hash": "0db7924f30179d1e7c4428dd8a2539ef3d4fa6c5dcaadccf6fe5de0191c96cba",
+      "proof": "e30d835ac367516e8b8a2e30e795dd8faab749aa9ceecd53f1912576da7ad916",
+      "proof_type": "simulated_sha256",
+      "proof_valid": true,
+      "aggregation_rule": "FedAvg_weighted_average",
+      "metrics": {
+        "auc": 0.5167064952372299,
+        "accuracy": 0.5027777777777778
+      }
+    },
+    {
+      "round_id": 8,
+      "timestamp": 1776572635,
+      "client_commitments": {
+        "hospital_A": "3395fd2c66c6ffd08e4722a9875589a127ee0495d16c7d6ba432c2ad8a0dfe21",
+        "hospital_B": "fca10ee0dd781a1467790b2b879b06ddd9470873580686400daabf0ae3ebd0a5",
+        "hospital_C": "3e149fbd498b12a18aa53adb5f49b2a630b6baaafea5c1824a03669fce7613d8"
+      },
+      "client_count": 3,
+      "client_sizes": {
+        "hospital_A": 640,
+        "hospital_B": 480,
+        "hospital_C": 240
+      },
+      "global_model_hash": "2055d94e49f6c06f798fec937cbb74e2ee3a60d49775bf906c716b0dee782ded",
+      "proof": "1d0577f9c9b6047f20fd3b48fbd0234ed2778bd9b824ae324ee49cfcb6c1ee83",
+      "proof_type": "simulated_sha256",
+      "proof_valid": true,
+      "aggregation_rule": "FedAvg_weighted_average",
+      "metrics": {
+        "auc": 0.5183783865642936,
+        "accuracy": 0.5097222222222223
+      }
+    },
+    {
+      "round_id": 9,
+      "timestamp": 1776572635,
+      "client_commitments": {
+        "hospital_A": "bc49abc2866e3a7d17ea0ab324077909d3a7aabd1c87f35bb6fd5bb77f71ba7b",
+        "hospital_B": "6999fc805e8162165a04d5d82c03fa4a7bf08152aff8e107c88b5f9a6e8d2a7e",
+        "hospital_C": "7548ac43caede92e3f60f01ba8044466a82f71c9985e419e4ad4a450c32da8b6"
+      },
+      "client_count": 3,
+      "client_sizes": {
+        "hospital_A": 640,
+        "hospital_B": 480,
+        "hospital_C": 240
+      },
+      "global_model_hash": "5411b3063d0a6296effceb02146155edcc1490cb2548220971993d31e37ac380",
+      "proof": "00d550c3d4de025f22084b4b5e873701a84043715dba7d95356e413dc2899f28",
+      "proof_type": "simulated_sha256",
+      "proof_valid": true,
+      "aggregation_rule": "FedAvg_weighted_average",
+      "metrics": {
+        "auc": 0.518838156679236,
+        "accuracy": 0.5173611111111112
+      }
+    },
+    {
+      "round_id": 10,
+      "timestamp": 1776572635,
+      "client_commitments": {
+        "hospital_A": "52a528d641cf75eaf35e5cc4f1f1667783ce338d49f26a06db6e00579328c048",
+        "hospital_B": "c68001271bc2b2e70ca5e510c9d8b64af8c62cdf8710a4185a21c7e5b5e4ac50",
+        "hospital_C": "7f0647475a6b6e1c5afa965829f48a8cbf938b970d1bd3bca6c4fade8723f822"
+      },
+      "client_count": 3,
+      "client_sizes": {
+        "hospital_A": 640,
+        "hospital_B": 480,
+        "hospital_C": 240
+      },
+      "global_model_hash": "7a6f9b4e55b86c0d0d6534b61aea04c5fcdef77ad5a3d424069f60c8d84f4f1c",
+      "proof": "565b282dd5e464e7cf2843d58e257b81ceff6dc1283d44b7618319eace7117b3",
+      "proof_type": "simulated_sha256",
+      "proof_valid": true,
+      "aggregation_rule": "FedAvg_weighted_average",
+      "metrics": {
+        "auc": 0.5170463253221874,
+        "accuracy": 0.5194444444444445
+      }
+    }
+  ]
+}
