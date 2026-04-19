@@ -4,6 +4,8 @@ import flwr as fl
 import numpy as np
 import torch
 
+from client.commitments import commit
+from client.secagg import mask_parameters
 from shared.config import HospitalConfig
 from shared.data import make_hospital_dataset
 from shared.model import TitaniaNet, get_model_parameters, set_model_parameters
@@ -27,7 +29,12 @@ class TitaniaHospitalClient(fl.client.NumPyClient):
             learning_rate=self.config.learning_rate,
             epochs=self.config.local_epochs,
         )
-        return get_model_parameters(self.model), len(self.train_loader.dataset), metrics
+        raw_params = get_model_parameters(self.model)
+        # Commit to raw parameters before masking; randomness stays client-side.
+        commitment_hex, _r = commit(raw_params)
+        metrics["commitment"] = commitment_hex
+        masked_params = mask_parameters(self.config.hospital_id, raw_params)
+        return masked_params, len(self.train_loader.dataset), metrics
 
     def evaluate(
         self,

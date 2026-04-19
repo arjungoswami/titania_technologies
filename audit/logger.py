@@ -32,12 +32,18 @@ class AuditLogger:
         round_number: int,
         stage: str,
         metrics: dict[str, float],
+        privacy_metrics: dict[str, float] | None = None,
+        commitments: list[str] | None = None,
     ) -> None:
-        payload = {
+        payload: dict = {
             "timestamp": datetime.now(UTC).isoformat(),
             "event": f"round_{stage}",
             "round": round_number,
             "metrics": metrics,
         }
+        if privacy_metrics is not None:
+            payload["privacy_metrics"] = privacy_metrics
+        if commitments is not None:
+            payload["commitments"] = commitments
         output_path = self.base_dir / f"round_{round_number:03d}_{stage}.json"
         output_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")

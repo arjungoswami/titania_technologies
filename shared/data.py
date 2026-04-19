@@ -5,35 +5,17 @@ import torch
 from torch.utils.data import ConcatDataset, DataLoader, TensorDataset
 
 from shared.config import HospitalConfig
-
-
-def _make_split(num_examples: int, config: HospitalConfig, seed: int) -> TensorDataset:
-    rng = np.random.default_rng(seed)
-    features = rng.normal(
-        loc=config.feature_shift,
-        scale=1.0,
-        size=(num_examples, config.input_dim),
-    )
-
-    weights = np.linspace(0.25, 1.25, config.input_dim)
-    logits = features @ weights
-    logits += rng.normal(loc=0.0, scale=0.8, size=num_examples)
-    logits += np.log(config.positive_rate / (1.0 - config.positive_rate))
-
-    probabilities = 1.0 / (1.0 + np.exp(-logits))
-    labels = rng.binomial(n=1, p=probabilities).astype(np.float32).reshape(-1, 1)
-    feature_tensor = torch.tensor(features, dtype=torch.float32)
-    label_tensor = torch.tensor(labels, dtype=torch.float32)
-    return TensorDataset(feature_tensor, label_tensor)
+from shared.uci_heart import (
+    load_hospital_partition,
+    load_nonmember_reference,
+)
 
 
 def make_hospital_dataset(config: HospitalConfig) -> tuple[DataLoader, DataLoader]:
-    train_dataset = _make_split(config.train_size, config, seed=11)
-    val_dataset = _make_split(config.val_size, config, seed=97)
-
-    train_loader = DataLoader(train_dataset, batch_size=config.batch_size, shuffle=True)
-    val_loader = DataLoader(val_dataset, batch_size=config.batch_size, shuffle=False)
-    return train_loader, val_loader
+    return load_hospital_partition(
+        hospital_index=config.hospital_index,
+        batch_size=config.batch_size,
+    )
 
 
 def make_all_hospital_datasets(
@@ -44,6 +26,11 @@ def make_all_hospital_datasets(
         hospital_id: make_hospital_dataset(HospitalConfig.for_hospital(hospital_id))
         for hospital_id in selected_hospital_ids
     }
+
+
+def make_nonmember_reference(batch_size: int = 64) -> DataLoader:
+    """Return held-out val splits from all hospitals for MI non-member scoring."""
+    return load_nonmember_reference(batch_size=batch_size)
 
 
 def make_pooled_dataset(batch_size: int = 64) -> tuple[DataLoader, DataLoader]:

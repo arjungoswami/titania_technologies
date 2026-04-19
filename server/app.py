@@ -3,10 +3,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import flwr as fl
+from flwr.common import parameters_to_ndarrays
 
 from audit.logger import AuditLogger
 from client.app import client_fn
-from shared.config import SimulationConfig
+from eval.membership_inference import compute_mi_metrics
+from shared.config import HospitalConfig, SimulationConfig
+from shared.data import make_nonmember_reference, make_pooled_dataset
+from shared.model import TitaniaNet, set_model_parameters
 
 
 def weighted_average(metrics: list[tuple[int, dict[str, float]]]) -> dict[str, float]:
@@ -34,14 +38,34 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
         super().__init__(**kwargs)
         self.audit_logger = audit_logger
 
+        ref_config = HospitalConfig.for_hospital("hospital_a")
+        self._ref_model = TitaniaNet(
+            input_dim=ref_config.input_dim, hidden_dim=ref_config.hidden_dim
+        )
+        member_train_loader, _ = make_pooled_dataset(batch_size=64)
+        self._member_loader = member_train_loader
+        self._nonmember_loader = make_nonmember_reference(batch_size=64)
+
     def aggregate_fit(self, server_round, results, failures):
         parameters, metrics = super().aggregate_fit(server_round, results, failures)
-        if metrics:
-            self.audit_logger.write_round_metrics(
-                round_number=server_round,
-                stage="fit",
-                metrics={key: float(value) for key, value in metrics.items()},
-            )
+
+        if parameters is not None:
+            set_model_parameters(self._ref_model, parameters_to_ndarrays(parameters))
+
+        # Collect commitments from client fit metrics
+        commitments = [
+            str(fit_res.metrics["commitment"])
+            for _, fit_res in results
+            if "commitment" in fit_res.metrics
+        ]
+
+        fit_metrics = {key: float(value) for key, value in metrics.items()} if metrics else {}
+        self.audit_logger.write_round_metrics(
+            round_number=server_round,
+            stage="fit",
+            metrics=fit_metrics,
+            commitments=commitments or None,
+        )
         return parameters, metrics
 
     def aggregate_evaluate(self, server_round, results, failures):
@@ -49,12 +73,17 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
         payload = {key: float(value) for key, value in metrics.items()}
         if loss is not None:
             payload["loss"] = float(loss)
-        if payload:
-            self.audit_logger.write_round_metrics(
-                round_number=server_round,
-                stage="evaluate",
-                metrics=payload,
-            )
+
+        privacy = compute_mi_metrics(
+            self._ref_model, self._member_loader, self._nonmember_loader
+        )
+
+        self.audit_logger.write_round_metrics(
+            round_number=server_round,
+            stage="evaluate",
+            metrics=payload,
+            privacy_metrics=privacy,
+        )
         return loss, metrics
 
 

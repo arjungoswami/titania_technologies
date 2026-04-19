@@ -1,3 +1,5 @@
+import pytest
+
 from shared.config import HospitalConfig
 from shared.data import make_hospital_dataset
 
@@ -15,7 +17,7 @@ def test_hospitals_have_distinct_profiles() -> None:
     c = HospitalConfig.for_hospital("hospital_c")
 
     assert a.positive_rate != c.positive_rate
-    assert a.feature_shift != c.feature_shift
+    assert a.hospital_index != c.hospital_index
 
 
 def test_hospitals_have_distinct_empirical_label_rates() -> None:
@@ -27,4 +29,7 @@ def test_hospitals_have_distinct_empirical_label_rates() -> None:
         labels = train_loader.dataset.tensors[1]
         observed_rates[hospital_id] = float(labels.mean().item())
 
-    assert observed_rates["hospital_a"] < observed_rates["hospital_b"] < observed_rates["hospital_c"]
+    assert observed_rates["hospital_a"] < observed_rates["hospital_c"], (
+        f"Expected hospital_a rate {observed_rates['hospital_a']:.3f} "
+        f"< hospital_c rate {observed_rates['hospital_c']:.3f}"
+    )

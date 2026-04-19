@@ -9,7 +9,9 @@ from shared.model import TitaniaNet
 from shared.training import evaluate_binary_classifier, set_global_seed, train_binary_classifier
 
 
-def run_centralized_sanity_check(output_dir: str = "artifacts/centralized") -> dict[str, float]:
+def run_centralized_sanity_check(
+    output_dir: str = "artifacts/centralized",
+) -> tuple[dict[str, float], "TitaniaNet"]:
     set_global_seed(7)
 
     train_loader, val_loader = make_pooled_dataset()
@@ -38,9 +40,9 @@ def run_centralized_sanity_check(output_dir: str = "artifacts/centralized") -> d
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
     (output_path / "metrics.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
-    return results
+    return results, model
 
 
 if __name__ == "__main__":
-    metrics = run_centralized_sanity_check()
+    metrics, _ = run_centralized_sanity_check()
     print(json.dumps(metrics, indent=2))
