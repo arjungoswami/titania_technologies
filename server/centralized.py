@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from shared.config import HospitalConfig
+from shared.config import HospitalConfig, SimulationConfig
 from shared.data import make_pooled_dataset
 from shared.model import TitaniaNet
 from shared.training import evaluate_binary_classifier, set_global_seed, train_binary_classifier
@@ -16,6 +16,8 @@ def run_centralized_sanity_check(
 
     train_loader, val_loader = make_pooled_dataset()
     reference_config = HospitalConfig.for_hospital("hospital_a")
+    sim_config = SimulationConfig()
+    total_epochs = sim_config.num_rounds * reference_config.local_epochs
     model = TitaniaNet(
         input_dim=reference_config.input_dim,
         hidden_dim=reference_config.hidden_dim,
@@ -25,7 +27,7 @@ def run_centralized_sanity_check(
         model,
         train_loader,
         learning_rate=reference_config.learning_rate,
-        epochs=5,
+        epochs=total_epochs,
     )
     eval_metrics = evaluate_binary_classifier(model, val_loader)
 
