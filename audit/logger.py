@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+import json
+from dataclasses import asdict
+from datetime import UTC, datetime
+from pathlib import Path
+
+from shared.config import SimulationConfig
+
+
+class AuditLogger:
+    def __init__(self, base_dir: Path) -> None:
+        self.base_dir = base_dir
+        self.base_dir.mkdir(parents=True, exist_ok=True)
+
+    def write_round_zero(self, config: SimulationConfig) -> None:
+        payload = {
+            "timestamp": datetime.now(UTC).isoformat(),
+            "event": "simulation_initialized",
+            "config": asdict(config),
+            "note": (
+                "MVP stores round metadata locally first. Replace this with enclave "
+                "attestation evidence and ledger anchoring in later milestones."
+            ),
+        }
+        output_path = self.base_dir / "round_000.json"
+        output_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    def write_round_metrics(
+        self,
+        *,
+        round_number: int,
+        stage: str,
+        metrics: dict[str, float],
+    ) -> None:
+        payload = {
+            "timestamp": datetime.now(UTC).isoformat(),
+            "event": f"round_{stage}",
+            "round": round_number,
+            "metrics": metrics,
+        }
+        output_path = self.base_dir / f"round_{round_number:03d}_{stage}.json"
+        output_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")

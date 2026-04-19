@@ -1,0 +1,46 @@
+from __future__ import annotations
+
+import flwr as fl
+import numpy as np
+import torch
+
+from shared.config import HospitalConfig
+from shared.data import make_hospital_dataset
+from shared.model import TitaniaNet, get_model_parameters, set_model_parameters
+from shared.training import evaluate_binary_classifier, train_binary_classifier
+
+
+class TitaniaHospitalClient(fl.client.NumPyClient):
+    def __init__(self, config: HospitalConfig) -> None:
+        self.config = config
+        self.model = TitaniaNet(input_dim=config.input_dim, hidden_dim=config.hidden_dim)
+        self.train_loader, self.val_loader = make_hospital_dataset(config)
+
+    def get_parameters(self, config: dict[str, str]) -> list[np.ndarray]:
+        return get_model_parameters(self.model)
+
+    def fit(self, parameters: list[np.ndarray], config: dict[str, str]) -> tuple[list[np.ndarray], int, dict]:
+        set_model_parameters(self.model, parameters)
+        metrics = train_binary_classifier(
+            self.model,
+            self.train_loader,
+            learning_rate=self.config.learning_rate,
+            epochs=self.config.local_epochs,
+        )
+        return get_model_parameters(self.model), len(self.train_loader.dataset), metrics
+
+    def evaluate(
+        self,
+        parameters: list[np.ndarray],
+        config: dict[str, str],
+    ) -> tuple[float, int, dict]:
+        set_model_parameters(self.model, parameters)
+        metrics = evaluate_binary_classifier(self.model, self.val_loader)
+        return metrics["loss"], len(self.val_loader.dataset), {"accuracy": metrics["accuracy"]}
+
+
+def client_fn(context: fl.common.Context) -> TitaniaHospitalClient:
+    hospital_ids = ["hospital_a", "hospital_b", "hospital_c"]
+    hospital_id = hospital_ids[(context.node_id - 1) % len(hospital_ids)]
+    config = HospitalConfig.for_hospital(hospital_id=hospital_id)
+    return TitaniaHospitalClient(config).to_client()
