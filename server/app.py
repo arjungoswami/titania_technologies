@@ -11,6 +11,7 @@ from eval.membership_inference import compute_mi_metrics
 from shared.config import HospitalConfig, SimulationConfig
 from shared.data import make_nonmember_reference, make_pooled_dataset
 from shared.model import TitaniaNet, set_model_parameters
+from shared.training import set_global_seed
 
 
 def weighted_average(metrics: list[tuple[int, dict[str, float]]]) -> dict[str, float]:
@@ -100,7 +101,8 @@ def build_strategy(audit_logger: AuditLogger) -> AuditFedAvg:
     )
 
 
-def run_simulation() -> None:
+def run_simulation(seed: int = 99) -> None:
+    set_global_seed(seed)
     config = SimulationConfig()
     audit_logger = AuditLogger(base_dir=Path("artifacts/audit"))
     audit_logger.write_round_zero(config=config)

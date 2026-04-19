@@ -48,7 +48,7 @@ class HospitalConfig:
 @dataclass(frozen=True)
 class SimulationConfig:
     num_hospitals: int = 3
-    num_rounds: int = 5
+    num_rounds: int = 6
     threat_model: str = "honest-but-curious aggregator"
     security_target: str = (
         "pairwise-masked SecAgg active (simulation); "

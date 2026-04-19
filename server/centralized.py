@@ -12,12 +12,17 @@ from shared.training import evaluate_binary_classifier, set_global_seed, train_b
 def run_centralized_sanity_check(
     output_dir: str = "artifacts/centralized",
 ) -> tuple[dict[str, float], "TitaniaNet"]:
-    set_global_seed(7)
+    set_global_seed(99)
 
     train_loader, val_loader = make_pooled_dataset()
     reference_config = HospitalConfig.for_hospital("hospital_a")
     sim_config = SimulationConfig()
-    total_epochs = sim_config.num_rounds * reference_config.local_epochs
+    # Match FL's effective passes over the global dataset:
+    # each FL round covers (local_samples / total_samples) = 1/num_hospitals of the data,
+    # so effective global epochs = num_rounds * local_epochs / num_hospitals
+    total_epochs = max(1, round(
+        sim_config.num_rounds * reference_config.local_epochs / sim_config.num_hospitals
+    ))
     model = TitaniaNet(
         input_dim=reference_config.input_dim,
         hidden_dim=reference_config.hidden_dim,

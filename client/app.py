@@ -9,7 +9,7 @@ from client.secagg import mask_parameters
 from shared.config import HospitalConfig
 from shared.data import make_hospital_dataset
 from shared.model import TitaniaNet, get_model_parameters, set_model_parameters
-from shared.training import evaluate_binary_classifier, train_binary_classifier
+from shared.training import evaluate_binary_classifier, set_global_seed, train_binary_classifier
 
 
 class TitaniaHospitalClient(fl.client.NumPyClient):
@@ -49,5 +49,6 @@ class TitaniaHospitalClient(fl.client.NumPyClient):
 def client_fn(context: fl.common.Context) -> TitaniaHospitalClient:
     hospital_ids = ["hospital_a", "hospital_b", "hospital_c"]
     hospital_id = hospital_ids[(context.node_id - 1) % len(hospital_ids)]
+    set_global_seed((99 + context.node_id) % (2**32))
     config = HospitalConfig.for_hospital(hospital_id=hospital_id)
     return TitaniaHospitalClient(config).to_client()
