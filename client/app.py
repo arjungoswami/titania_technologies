@@ -1,15 +1,17 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import flwr as fl
 import numpy as np
-import torch
 
 from client.commitments import commit
-from client.secagg import mask_parameters
 from shared.config import HospitalConfig
 from shared.data import make_hospital_dataset
 from shared.model import TitaniaNet, get_model_parameters, set_model_parameters
 from shared.training import evaluate_binary_classifier, set_global_seed, train_binary_classifier
+
+ZK_DIR = Path("artifacts/zk")
 
 
 class TitaniaHospitalClient(fl.client.NumPyClient):
@@ -30,11 +32,17 @@ class TitaniaHospitalClient(fl.client.NumPyClient):
             epochs=self.config.local_epochs,
         )
         raw_params = get_model_parameters(self.model)
-        # Commit to raw parameters before masking; randomness stays client-side.
-        commitment_hex, _r = commit(raw_params)
-        metrics["commitment"] = commitment_hex
-        masked_params = mask_parameters(self.config.hospital_id, raw_params)
-        return masked_params, len(self.train_loader.dataset), metrics
+
+        if ZK_DIR.exists() and (ZK_DIR / "settings.json").exists():
+            try:
+                commitment_list = commit(raw_params)
+                # Encode as a single comma-free string for Flower metrics transport.
+                # Format: "x0,y0|x1,y1|..." (one G1 point per chunk; typically one point).
+                metrics["commitment"] = "|".join(commitment_list)
+            except Exception:
+                pass  # ZK not yet set up; skip silently
+
+        return raw_params, len(self.train_loader.dataset), metrics
 
     def evaluate(
         self,

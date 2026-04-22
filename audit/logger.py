@@ -34,6 +34,8 @@ class AuditLogger:
         metrics: dict[str, float],
         privacy_metrics: dict[str, float] | None = None,
         commitments: list[str] | None = None,
+        proof_path: str | None = None,
+        proof_commitments: list[str] | None = None,
     ) -> None:
         payload: dict = {
             "timestamp": datetime.now(UTC).isoformat(),
@@ -45,5 +47,9 @@ class AuditLogger:
             payload["privacy_metrics"] = privacy_metrics
         if commitments is not None:
             payload["commitments"] = commitments
+        if proof_path is not None:
+            payload["zk_proof_path"] = proof_path
+        if proof_commitments is not None:
+            payload["zk_proof_commitments"] = proof_commitments
         output_path = self.base_dir / f"round_{round_number:03d}_{stage}.json"
         output_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")

@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import flwr as fl
+import numpy as np
 from flwr.common import parameters_to_ndarrays
 
 from audit.logger import AuditLogger
@@ -12,6 +13,9 @@ from shared.config import HospitalConfig, SimulationConfig
 from shared.data import make_nonmember_reference, make_pooled_dataset
 from shared.model import TitaniaNet, set_model_parameters
 from shared.training import set_global_seed
+from zk.setup import ZK_DIR, setup_complete
+
+ZK_AVAILABLE = setup_complete()
 
 
 def weighted_average(metrics: list[tuple[int, dict[str, float]]]) -> dict[str, float]:
@@ -53,12 +57,20 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
         if parameters is not None:
             set_model_parameters(self._ref_model, parameters_to_ndarrays(parameters))
 
-        # Collect commitments from client fit metrics
+        # Collect per-client commitments sent via fit metrics
         commitments = [
             str(fit_res.metrics["commitment"])
             for _, fit_res in results
             if "commitment" in fit_res.metrics
         ]
+
+        proof_path_str = None
+        proof_commitments = None
+
+        if ZK_AVAILABLE and len(results) == 3:
+            proof_path_str, proof_commitments = self._generate_and_verify_proof(
+                results, server_round
+            )
 
         fit_metrics = {key: float(value) for key, value in metrics.items()} if metrics else {}
         self.audit_logger.write_round_metrics(
@@ -66,8 +78,32 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
             stage="fit",
             metrics=fit_metrics,
             commitments=commitments or None,
+            proof_path=proof_path_str,
+            proof_commitments=proof_commitments,
         )
         return parameters, metrics
+
+    def _generate_and_verify_proof(
+        self, results: list, server_round: int
+    ) -> tuple[str | None, list[str] | None]:
+        from zk.prove import prove_round
+        from zk.verify import verify_round
+
+        try:
+            client_params = [
+                np.concatenate([a.flatten() for a in parameters_to_ndarrays(fit_res.parameters)])
+                for _, fit_res in results
+            ]
+            proof_path, embedded = prove_round(client_params, server_round, zk_dir=ZK_DIR)
+            valid = verify_round(proof_path, zk_dir=ZK_DIR)
+            if not valid:
+                print(f"[ZK] WARNING: proof invalid for round {server_round}")
+            else:
+                print(f"[ZK] Round {server_round} proof verified OK → {proof_path.name}")
+            return str(proof_path), embedded
+        except Exception as exc:
+            print(f"[ZK] Proving failed for round {server_round}: {exc}")
+            return None, None
 
     def aggregate_evaluate(self, server_round, results, failures):
         loss, metrics = super().aggregate_evaluate(server_round, results, failures)
