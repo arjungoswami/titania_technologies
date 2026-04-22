@@ -6,7 +6,7 @@ import pytest
 from client.secagg import generate_masks, mask_parameters
 
 HOSPITAL_IDS = ["hospital_a", "hospital_b", "hospital_c"]
-SHAPES = [(32, 12), (32,), (1, 32), (1,)]
+SHAPES = [(32, 13), (32,), (1, 32), (1,)]
 
 
 def test_masks_sum_to_zero() -> None:

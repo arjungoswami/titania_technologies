@@ -14,6 +14,7 @@ from pathlib import Path
 from eval.membership_inference import compute_mi_metrics
 from server.app import run_simulation
 from server.centralized import run_centralized_sanity_check
+from shared.config import SimulationConfig
 from shared.data import make_nonmember_reference, make_pooled_dataset
 
 
@@ -35,10 +36,9 @@ def run_benchmark(output_dir: str = "artifacts") -> dict:
     central_mi = compute_mi_metrics(central_model, member_loader, nonmember_loader)
 
     # ── Federated ────────────────────────────────────────────────────────────
-    print("Running federated simulation (5 rounds)...")
+    print(f"Running federated simulation ({SimulationConfig().num_rounds} rounds)...")
     run_simulation()
 
-    from shared.config import SimulationConfig
     config = SimulationConfig()
     fed_round = _read_final_round_evaluate(Path("artifacts/audit"), config.num_rounds)
     fed_accuracy = fed_round["metrics"].get("accuracy", float("nan"))

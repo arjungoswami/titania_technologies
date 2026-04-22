@@ -39,7 +39,11 @@ def _download() -> None:
 
 
 def _load_raw() -> tuple[np.ndarray, np.ndarray]:
-    """Return (features float32 [303, 13], labels float32 [303, 1])."""
+    """Return (features float64 with NaN [303, 13], labels float32 [303, 1]).
+
+    NaN values are left intact so callers can impute using only their training
+    split's statistics, avoiding train/val data leakage.
+    """
     if not _CACHE.exists():
         _download()
 
@@ -59,13 +63,20 @@ def _load_raw() -> tuple[np.ndarray, np.ndarray]:
     features = data[:, :13]
     labels = (data[:, 13] > 0).astype(np.float32).reshape(-1, 1)
 
-    # Median-impute missing values (ca col 11, thal col 12)
-    for col in range(features.shape[1]):
-        col_data = features[:, col]
-        median = np.nanmedian(col_data)
-        features[np.isnan(col_data), col] = median
+    return features, labels
 
-    return features.astype(np.float32), labels
+
+def _impute_with_train_median(
+    train: np.ndarray, val: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Impute NaN values using per-column median from the training split only."""
+    train = train.copy()
+    val = val.copy()
+    for col in range(train.shape[1]):
+        median = np.nanmedian(train[:, col])
+        train[np.isnan(train[:, col]), col] = median
+        val[np.isnan(val[:, col]), col] = median
+    return train, val
 
 
 def _standardize(
@@ -100,6 +111,7 @@ def load_hospital_partition(
     train_f, val_f = part_features[:n_train], part_features[n_train:]
     train_l, val_l = part_labels[:n_train], part_labels[n_train:]
 
+    train_f, val_f = _impute_with_train_median(train_f, val_f)
     train_f, val_f = _standardize(train_f, val_f)
 
     train_ds = TensorDataset(
@@ -129,10 +141,12 @@ def load_nonmember_reference(batch_size: int = 64) -> DataLoader:
         n = len(idx)
         n_val = max(1, int(n * 0.2))
         n_train = n - n_val
-        # Standardize using the train split's stats
-        mean = part_f[:n_train].mean(axis=0)
-        std = part_f[:n_train].std(axis=0) + 1e-8
-        val_f_std = (part_f[n_train:] - mean) / std
+        train_f, val_f = part_f[:n_train], part_f[n_train:]
+        # Impute using train-split median, then standardize using train-split stats
+        train_f, val_f = _impute_with_train_median(train_f, val_f)
+        mean = train_f.mean(axis=0)
+        std = train_f.std(axis=0) + 1e-8
+        val_f_std = (val_f - mean) / std
         val_features.append(val_f_std)
         val_labels.append(part_l[n_train:])
 

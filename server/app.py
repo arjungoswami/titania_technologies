@@ -71,7 +71,7 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
 
     def aggregate_evaluate(self, server_round, results, failures):
         loss, metrics = super().aggregate_evaluate(server_round, results, failures)
-        payload = {key: float(value) for key, value in metrics.items()}
+        payload = {key: float(value) for key, value in (metrics or {}).items()}
         if loss is not None:
             payload["loss"] = float(loss)
 
