@@ -13,7 +13,6 @@ Expected sizes after 80/20 split of 101-sample tertiles:
 """
 from __future__ import annotations
 
-import io
 import urllib.request
 from pathlib import Path
 
@@ -26,12 +25,6 @@ _URL = (
     "heart-disease/processed.cleveland.data"
 )
 _CACHE = Path("artifacts/data/heart_cleveland.csv")
-_COLUMNS = [
-    "age", "sex", "cp", "trestbps", "chol", "fbs",
-    "restecg", "thalach", "exang", "oldpeak", "slope", "ca", "thal", "num",
-]
-_FEATURE_COLS = _COLUMNS[:-1]  # all except target
-
 
 def _download() -> None:
     _CACHE.parent.mkdir(parents=True, exist_ok=True)
