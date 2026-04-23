@@ -19,10 +19,13 @@ def verify_round(proof_path: Path, zk_dir: Path = ZK_DIR) -> bool:
     vk_path = zk_dir / "fedavg.vk"
     srs_path = zk_dir / "kzg.srs"
 
-    return ezkl.verify(
-        proof_path=str(proof_path),
-        settings_path=str(settings_path),
-        vk_path=str(vk_path),
-        srs_path=str(srs_path),
-        reduced_srs=False,
-    )
+    try:
+        return ezkl.verify(
+            proof_path=str(proof_path),
+            settings_path=str(settings_path),
+            vk_path=str(vk_path),
+            srs_path=str(srs_path),
+            reduced_srs=False,
+        )
+    except RuntimeError:
+        return False
