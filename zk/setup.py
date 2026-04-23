@@ -14,7 +14,6 @@ Artifacts written to artifacts/zk/:
 """
 from __future__ import annotations
 
-import asyncio
 import json
 import sys
 from pathlib import Path
@@ -75,7 +74,7 @@ def run_setup(zk_dir: Path = ZK_DIR) -> None:
     )
 
     print("Downloading SRS from Ethereum KZG ceremony...")
-    _run_get_srs(str(settings_path), str(srs_path))
+    ezkl.get_srs(settings_path=str(settings_path), srs_path=str(srs_path))
 
     print("Generating proving and verification keys...")
     ezkl.setup(
@@ -90,17 +89,6 @@ def run_setup(zk_dir: Path = ZK_DIR) -> None:
     settings = json.loads(settings_path.read_text(encoding="utf-8"))
     logrows = settings["run_args"]["logrows"]
     print(f"Setup complete (logrows={logrows}). Artifacts written to {zk_dir}/")
-
-
-def _run_get_srs(settings_path: str, srs_path: str) -> None:
-    """Run ezkl.get_srs inside an asyncio event loop (it returns a Future)."""
-
-    async def _inner() -> None:
-        future = ezkl.get_srs(settings_path=settings_path, srs_path=srs_path)
-        if asyncio.isfuture(future):
-            await future
-
-    asyncio.run(_inner())
 
 
 def setup_complete(zk_dir: Path = ZK_DIR) -> bool:
