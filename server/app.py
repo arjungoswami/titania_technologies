@@ -13,6 +13,7 @@ from shared.config import HospitalConfig, SimulationConfig
 from shared.data import make_nonmember_reference, make_pooled_dataset
 from shared.model import TitaniaNet, set_model_parameters
 from shared.training import set_global_seed
+from tee.attest import attest_round
 from zk.setup import ZK_DIR, setup_complete
 
 ZK_AVAILABLE = setup_complete()
@@ -66,10 +67,28 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
 
         proof_path_str = None
         proof_commitments = None
+        attestation = None
 
-        if ZK_AVAILABLE and len(results) == 3:
-            proof_path_str, proof_commitments = self._generate_and_verify_proof(
-                results, server_round
+        if len(results) == 3:
+            client_params = [
+                np.concatenate([a.flatten() for a in parameters_to_ndarrays(fit_res.parameters)])
+                for _, fit_res in results
+            ]
+            aggregated_params = np.concatenate(
+                [a.flatten() for a in parameters_to_ndarrays(parameters)]
+            ) if parameters is not None else np.array([])
+
+            if ZK_AVAILABLE:
+                proof_path_str, proof_commitments = self._generate_and_verify_proof(
+                    results, server_round
+                )
+
+            proof_path_obj = Path(proof_path_str) if proof_path_str else None
+            attestation = attest_round(
+                round_number=server_round,
+                client_params=client_params,
+                aggregated_params=aggregated_params,
+                proof_path=proof_path_obj,
             )
 
         fit_metrics = {key: float(value) for key, value in metrics.items()} if metrics else {}
@@ -80,6 +99,7 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
             commitments=commitments or None,
             proof_path=proof_path_str,
             proof_commitments=proof_commitments,
+            attestation=attestation,
         )
         return parameters, metrics
 
@@ -90,11 +110,11 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
         from zk.verify import verify_round
 
         try:
-            client_params = [
+            params_list = [
                 np.concatenate([a.flatten() for a in parameters_to_ndarrays(fit_res.parameters)])
                 for _, fit_res in results
             ]
-            proof_path, embedded = prove_round(client_params, server_round, zk_dir=ZK_DIR)
+            proof_path, embedded = prove_round(params_list, server_round, zk_dir=ZK_DIR)
             valid = verify_round(proof_path, zk_dir=ZK_DIR)
             if not valid:
                 print(f"[ZK] WARNING: proof invalid for round {server_round}")

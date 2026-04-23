@@ -36,6 +36,7 @@ packages = [
   "shared",
   "audit",
   "eval",
+  "tee",
   "zk",
 ]
 
