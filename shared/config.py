@@ -51,6 +51,6 @@ class SimulationConfig:
     num_rounds: int = 6
     threat_model: str = "honest-but-curious aggregator"
     security_target: str = (
-        "pairwise-masked SecAgg active (simulation); "
-        "upgrade to Flower SecAgg+ DH key exchange for production"
+        "KZG commitments + Halo2 ZK proofs verify FedAvg aggregation correctness; "
+        "add TEE enclave attestation for full confidentiality in production"
     )
