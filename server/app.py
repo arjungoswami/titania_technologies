@@ -51,12 +51,16 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
         member_train_loader, _ = make_pooled_dataset(batch_size=64)
         self._member_loader = member_train_loader
         self._nonmember_loader = make_nonmember_reference(batch_size=64)
+        self._model_is_current = False
 
     def aggregate_fit(self, server_round, results, failures):
         parameters, metrics = super().aggregate_fit(server_round, results, failures)
 
         if parameters is not None:
             set_model_parameters(self._ref_model, parameters_to_ndarrays(parameters))
+            self._model_is_current = True
+        else:
+            self._model_is_current = False
 
         # Collect per-client commitments sent via fit metrics
         commitments = [
@@ -70,6 +74,12 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
         attestation = None
 
         if len(results) == 3:
+            sizes = [fit_res.num_examples for _, fit_res in results]
+            if len(set(sizes)) != 1:
+                raise ValueError(
+                    f"ZK circuit assumes equal dataset sizes but got {sizes}. "
+                    "Update FedAvgCircuit to a weighted mean before enabling ZK with unequal splits."
+                )
             client_params = [
                 np.concatenate([a.flatten() for a in parameters_to_ndarrays(fit_res.parameters)])
                 for _, fit_res in results
@@ -118,8 +128,8 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
             valid = verify_round(proof_path, zk_dir=ZK_DIR)
             if not valid:
                 print(f"[ZK] WARNING: proof invalid for round {server_round}")
-            else:
-                print(f"[ZK] Round {server_round} proof verified OK → {proof_path.name}")
+                return None, None
+            print(f"[ZK] Round {server_round} proof verified OK → {proof_path.name}")
             return str(proof_path), embedded
         except Exception as exc:
             print(f"[ZK] Proving failed for round {server_round}: {exc}")
@@ -131,8 +141,10 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
         if loss is not None:
             payload["loss"] = float(loss)
 
-        privacy = compute_mi_metrics(
-            self._ref_model, self._member_loader, self._nonmember_loader
+        privacy = (
+            compute_mi_metrics(self._ref_model, self._member_loader, self._nonmember_loader)
+            if self._model_is_current
+            else None
         )
 
         self.audit_logger.write_round_metrics(

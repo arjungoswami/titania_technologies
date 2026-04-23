@@ -24,9 +24,9 @@ def train_binary_classifier(
     criterion = torch.nn.BCEWithLogitsLoss()
     model.train()
 
+    total_loss = 0.0
+    total_examples = 0
     for _ in range(epochs):
-        total_loss = 0.0
-        total_examples = 0
         for features, labels in train_loader:
             optimizer.zero_grad()
             logits = model(features)

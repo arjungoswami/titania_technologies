@@ -9,6 +9,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 from eval.membership_inference import compute_mi_metrics
@@ -41,7 +42,7 @@ def run_benchmark(output_dir: str = "artifacts") -> dict:
 
     config = SimulationConfig()
     fed_round = _read_final_round_evaluate(Path("artifacts/audit"), config.num_rounds)
-    fed_accuracy = fed_round["metrics"].get("accuracy", float("nan"))
+    fed_accuracy = fed_round["metrics"].get("accuracy")
     fed_mi = fed_round.get("privacy_metrics", {})
 
     # ── Summary ──────────────────────────────────────────────────────────────
@@ -57,14 +58,20 @@ def run_benchmark(output_dir: str = "artifacts") -> dict:
             "mi_auroc": fed_mi.get("auroc", None),
         },
         "delta": {
-            "accuracy": fed_accuracy - central_metrics["val_accuracy"],
+            "accuracy": (
+                (fed_accuracy - central_metrics["val_accuracy"])
+                if fed_accuracy is not None and not math.isnan(fed_accuracy)
+                else None
+            ),
             "mi_advantage": (
-                (fed_mi.get("attack_advantage") or 0.0)
-                - central_mi["attack_advantage"]
+                (fed_mi["attack_advantage"] - central_mi["attack_advantage"])
+                if fed_mi.get("attack_advantage") is not None
+                else None
             ),
             "mi_auroc": (
-                (fed_mi.get("auroc") or 0.0)
-                - central_mi["auroc"]
+                (fed_mi["auroc"] - central_mi["auroc"])
+                if fed_mi.get("auroc") is not None
+                else None
             ),
         },
         "interpretation": {

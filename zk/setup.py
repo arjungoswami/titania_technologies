@@ -61,6 +61,10 @@ def run_setup(zk_dir: Path = ZK_DIR) -> None:
         model=str(onnx_path),
         settings=str(settings_path),
         target="resources",
+        lookup_safety_margin=1.0,
+        scales=None,
+        scale_rebase_multiplier=[1],
+        max_logrows=None,
     )
 
     print("Compiling circuit...")
@@ -79,6 +83,8 @@ def run_setup(zk_dir: Path = ZK_DIR) -> None:
         vk_path=str(vk_path),
         pk_path=str(pk_path),
         srs_path=str(srs_path),
+        witness_path=None,
+        disable_selector_compression=False,
     )
 
     settings = json.loads(settings_path.read_text(encoding="utf-8"))

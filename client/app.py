@@ -56,7 +56,8 @@ class TitaniaHospitalClient(fl.client.NumPyClient):
 
 def client_fn(context: fl.common.Context) -> TitaniaHospitalClient:
     hospital_ids = ["hospital_a", "hospital_b", "hospital_c"]
-    hospital_id = hospital_ids[(context.node_id - 1) % len(hospital_ids)]
-    set_global_seed((99 + context.node_id) % (2**32))
+    partition_id = int(context.node_config["partition-id"])
+    hospital_id = hospital_ids[partition_id % len(hospital_ids)]
+    set_global_seed(99 + partition_id)
     config = HospitalConfig.for_hospital(hospital_id=hospital_id)
     return TitaniaHospitalClient(config).to_client()

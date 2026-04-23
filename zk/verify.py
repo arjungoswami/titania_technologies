@@ -27,5 +27,5 @@ def verify_round(proof_path: Path, zk_dir: Path = ZK_DIR) -> bool:
             srs_path=str(srs_path),
             reduced_srs=False,
         )
-    except RuntimeError:
+    except Exception:
         return False

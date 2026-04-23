@@ -14,7 +14,7 @@ def confidence_scores(model: torch.nn.Module, features: torch.Tensor) -> np.ndar
 
 
 def threshold_attack(member_scores: np.ndarray, non_member_scores: np.ndarray) -> dict[str, float]:
-    threshold = float(np.median(member_scores))
+    threshold = 0.5
     true_positive_rate = float(np.mean(member_scores >= threshold))
     false_positive_rate = float(np.mean(non_member_scores >= threshold))
 

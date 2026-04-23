@@ -22,7 +22,7 @@ def _point_to_hex(point: object) -> str:
 def params_to_felts(params: list[np.ndarray], scale: int) -> list[str]:
     """Flatten and quantize model params to BN254 field elements."""
     flat = np.concatenate([p.flatten() for p in params]).tolist()
-    return [ezkl.float_to_felt(v, scale) for v in flat]
+    return [ezkl.float_to_felt(v, scale, ezkl.PyInputType.F32) for v in flat]
 
 
 def kzg_commit_params(params: list[np.ndarray], zk_dir: Path = ZK_DIR) -> list[str]:
