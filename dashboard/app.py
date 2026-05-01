@@ -178,10 +178,10 @@ final_auroc = last_eval.get("privacy_metrics", {}).get("auroc", 0)
 
 c1, c2, c3, c4 = st.columns(4)
 for col, label, value, delta, delta_cls in [
-    (c1, "Final Accuracy",       f"{final_acc:.1%}",  "↑ across 6 rounds",  "good"),
-    (c2, "Final Eval Loss",      f"{final_loss:.4f}", "↓ converging",        "good"),
-    (c3, "MI Attack Advantage",  f"{final_mi:+.4f}",  "negative = safer",    "good" if final_mi < 0 else "bad"),
-    (c4, "MI AUROC",             f"{final_auroc:.3f}", "< 0.5 = attacker fails", "good" if final_auroc < 0.5 else "bad"),
+    (c1, "Final Accuracy",  f"{final_acc:.1%}",   "↑ across 6 rounds",      "good"),
+    (c2, "Final Eval Loss", f"{final_loss:.4f}", "↓ converging",            "good"),
+    (c3, "MI AUROC",        f"{final_auroc:.3f}", "< 0.5 = attacker fails", "good" if final_auroc < 0.5 else "bad"),
+    (c4, "ZK / Commit",     f"{'✓ / ✓' if zk_all_ok and commit_all_ok else '✗'}", "all rounds verified", "good" if zk_all_ok and commit_all_ok else "bad"),
 ]:
     col.markdown(f"""
     <div class="kpi-card">
@@ -244,14 +244,14 @@ with ch2:
         marker=dict(size=6),
     ), secondary_y=False)
     fig2.add_trace(go.Scatter(
-        x=rounds, y=mi_adv, name="MI advantage",
+        x=rounds, y=aurocs, name="MI AUROC",
         mode="lines+markers", line=dict(color="#fb923c", width=2, dash="dot"),
         marker=dict(size=6),
     ), secondary_y=True)
     fig2.update_layout(**base_layout("Accuracy & privacy over rounds"))
     fig2.update_yaxes(title_text="Accuracy", secondary_y=False,
                       showgrid=True, gridcolor=GRID_COLOR)
-    fig2.update_yaxes(title_text="MI advantage", secondary_y=True,
+    fig2.update_yaxes(title_text="MI AUROC", secondary_y=True,
                       showgrid=False)
     fig2.update_xaxes(title_text="Round", tickvals=rounds)
     st.plotly_chart(fig2, use_container_width=True)
@@ -269,7 +269,7 @@ st.markdown("""
   <div>Commit</div>
   <div>Anchored block</div>
   <div>Sepolia tx</div>
-  <div>Privacy</div>
+  <div>AUROC</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -283,7 +283,7 @@ for fit in fit_logs:
 
     train_loss = fit["metrics"].get("train_loss", 0)
     accuracy   = evl.get("metrics", {}).get("accuracy", 0)
-    mi         = pm.get("attack_advantage", None)
+    auroc      = pm.get("auroc", None)
 
     zk  = fit.get("zk_verified")
     cm  = fit.get("commitment_match")
@@ -300,7 +300,8 @@ for fit in fit_logs:
         block_html = '<span class="status-na">not anchored</span>'
         tx_html    = '<span class="status-na">—</span>'
 
-    mi_html = f'<span class="mi-val">{mi:+.3f}</span>' if mi is not None else '<span class="status-na">—</span>'
+    auroc_cls  = "status-ok" if auroc is not None and auroc < 0.5 else "mi-val"
+    auroc_html = f'<span class="{auroc_cls}">{auroc:.3f}</span>' if auroc is not None else '<span class="status-na">—</span>'
 
     rows_html += f"""
     <div class="audit-row">
@@ -311,7 +312,7 @@ for fit in fit_logs:
       <div>{cm_html}</div>
       <div>{block_html}</div>
       <div>{tx_html}</div>
-      <div>{mi_html}</div>
+      <div>{auroc_html}</div>
     </div>"""
 
 st.markdown(rows_html, unsafe_allow_html=True)
