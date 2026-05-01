@@ -25,14 +25,60 @@ The paper's long-term direction includes stronger cryptographic and systems guar
 - `tee/`: enclave integration roadmap.
 - `zk/`: proof-system roadmap.
 
-## Fast Start
+## Running from Scratch
 
-1. Create a virtual environment.
-2. Install the package with `pip install -e .[dev]`.
-3. Run `python3 -m server.centralized` for a centralized sanity check.
-4. Run `python3 -m server.app` for the three-hospital FL simulation.
-5. Inspect `artifacts/` for centralized metrics and per-round audit logs.
-6. Extend the synthetic data path into a real medical dataset once the baseline is stable.
+### 1. Setup
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e .[dev]
+```
+
+### 2. ZK setup (one-time)
+
+Compiles the FedAvg circuit, downloads the Ethereum KZG ceremony SRS, and generates proving/verification keys. Required before running the simulation with ZK proofs enabled.
+
+```bash
+python3 -m zk.setup
+```
+
+Artifacts are written to `artifacts/zk/`. This step can take a minute on first run.
+
+### 3. Run the simulation
+
+**Without blockchain anchoring:**
+
+```bash
+python3 -m server.app
+```
+
+**With blockchain anchoring (Ethereum Sepolia):**
+
+```bash
+SEPOLIA_RPC_URL=<your-rpc-url> ANCHOR_PRIVATE_KEY=<your-hex-key> python3 -m server.app
+```
+
+`SEPOLIA_RPC_URL` is an HTTP(S) RPC endpoint (Infura, Alchemy, or a public Sepolia node). `ANCHOR_PRIVATE_KEY` is the hex private key of a wallet holding enough Sepolia ETH for gas. If either variable is absent, anchoring is silently skipped and everything else runs normally.
+
+Per-round audit logs are written to `artifacts/audit/` as the simulation progresses.
+
+### 4. Launch the dashboard
+
+In a second terminal (can be started before or during the simulation):
+
+```bash
+streamlit run dashboard/app.py
+```
+
+Open `http://localhost:8501` in a browser. The dashboard reads from `artifacts/audit/` and updates as rounds complete.
+
+### 5. Centralized baseline (optional sanity check)
+
+```bash
+python3 -m server.centralized
+```
+
+Trains on pooled data from all hospitals and writes metrics to `artifacts/centralized/metrics.json`.
 
 ## Immediate Next Steps
 
