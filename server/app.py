@@ -71,6 +71,8 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
 
         proof_path_str = None
         proof_commitments = None
+        zk_verified: bool | None = None
+        commitment_match: bool | None = None
         attestation = None
 
         if len(results) == 3:
@@ -89,8 +91,8 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
             ) if parameters is not None else np.array([])
 
             if ZK_AVAILABLE:
-                proof_path_str, proof_commitments = self._generate_and_verify_proof(
-                    results, server_round
+                proof_path_str, proof_commitments, zk_verified, commitment_match = (
+                    self._generate_and_verify_proof(results, server_round, commitments)
                 )
 
             proof_path_obj = Path(proof_path_str) if proof_path_str else None
@@ -109,13 +111,15 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
             commitments=commitments or None,
             proof_path=proof_path_str,
             proof_commitments=proof_commitments,
+            zk_verified=zk_verified,
+            commitment_match=commitment_match,
             attestation=attestation,
         )
         return parameters, metrics
 
     def _generate_and_verify_proof(
-        self, results: list, server_round: int
-    ) -> tuple[str | None, list[str] | None]:
+        self, results: list, server_round: int, client_commitments: list[str]
+    ) -> tuple[str | None, list[str] | None, bool, bool | None]:
         from zk.prove import prove_round
         from zk.verify import verify_round
 
@@ -128,12 +132,22 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
             valid = verify_round(proof_path, zk_dir=ZK_DIR)
             if not valid:
                 print(f"[ZK] WARNING: proof invalid for round {server_round}")
-                return None, None
+                return None, None, False, None
+
+            # Each client sends commitments as "|"-joined G1 points; flatten to a
+            # comparable list of individual "x,y" strings.
+            reported = [pt for c in client_commitments for pt in c.split("|")]
+            match = reported == embedded
+            if not match:
+                print(
+                    f"[ZK] WARNING: commitment mismatch for round {server_round} — "
+                    f"client-reported {reported} != witness-embedded {embedded}"
+                )
             print(f"[ZK] Round {server_round} proof verified OK → {proof_path.name}")
-            return str(proof_path), embedded
+            return str(proof_path), embedded, True, match
         except Exception as exc:
             print(f"[ZK] Proving failed for round {server_round}: {exc}")
-            return None, None
+            return None, None, False, None
 
     def aggregate_evaluate(self, server_round, results, failures):
         loss, metrics = super().aggregate_evaluate(server_round, results, failures)
