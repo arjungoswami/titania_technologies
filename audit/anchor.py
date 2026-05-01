@@ -39,6 +39,8 @@ def anchor_to_chain(payload: dict) -> dict | None:  # noqa: PLR0911
         return None
 
     try:
+        import warnings
+        warnings.filterwarnings("ignore", category=DeprecationWarning, module="websockets.*")
         from web3 import Web3
 
         w3 = Web3(Web3.HTTPProvider(rpc_url))
