@@ -35,6 +35,24 @@ class _DeprecatedFilter(logging.Filter):
         return "DEPRECATED FEATURE" not in record.getMessage()
 
 
+class _InitFilter(logging.Filter):
+    _SUPPRESS = {
+        "Received initial parameters from one random client",
+        "Starting evaluation of initial global parameters",
+        "Evaluation returned no results (`None`)",
+    }
+    _REPLACE = "Requesting initial parameters from one random client"
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage()
+        if msg in self._SUPPRESS:
+            return False
+        if msg == self._REPLACE:
+            record.msg = "Initialising global model with random weights"
+            record.args = ()
+        return True
+
+
 def weighted_average(metrics: list[tuple[int, dict[str, float]]]) -> dict[str, float]:
     total_examples = sum(num_examples for num_examples, _ in metrics)
     accuracy = 0.0
@@ -227,8 +245,11 @@ def run_simulation(seed: int = 99) -> None:
     client_app = fl.client.ClientApp(client_fn=client_fn)
     strategy = build_strategy(audit_logger=audit_logger)
 
-    _filter = _DeprecatedFilter()
-    logging.getLogger("flwr").addFilter(_filter)
+    _dep_filter  = _DeprecatedFilter()
+    _init_filter = _InitFilter()
+    flwr_logger  = logging.getLogger("flwr")
+    flwr_logger.addFilter(_dep_filter)
+    flwr_logger.addFilter(_init_filter)
     try:
         fl.simulation.run_simulation(
             client_app=client_app,
@@ -244,7 +265,8 @@ def run_simulation(seed: int = 99) -> None:
             verbose_logging=False,
         )
     finally:
-        logging.getLogger("flwr").removeFilter(_filter)
+        flwr_logger.removeFilter(_dep_filter)
+        flwr_logger.removeFilter(_init_filter)
 
 
 if __name__ == "__main__":
