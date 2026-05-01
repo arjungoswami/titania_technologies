@@ -2,8 +2,16 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 import warnings
 from pathlib import Path
+
+# Suppress noisy third-party warnings before any imports trigger them.
+os.environ.setdefault("RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO", "0")  # Ray FutureWarning
+os.environ.setdefault("RAY_BACKEND_LOG_LEVEL", "fatal")            # Ray C++ worker errors
+warnings.filterwarnings("ignore", category=FutureWarning, module="ray")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="websockets")
+logging.getLogger("ray").setLevel(logging.ERROR)
 
 import flwr as fl
 import numpy as np
@@ -195,9 +203,20 @@ def build_strategy(audit_logger: AuditLogger) -> AuditFedAvg:
 
 
 def run_simulation(seed: int = 99) -> None:
-    import ray
+    import os, ray
     if not ray.is_initialized():
-        ray.init(include_dashboard=False, log_to_driver=False)
+        logging.getLogger("ray").setLevel(logging.ERROR)
+        # Ray writes startup noise directly to fd 2 (C++ and custom handlers),
+        # bypassing sys.stderr — redirect at the OS level to suppress it.
+        stderr_fd = os.dup(2)
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, 2)
+        os.close(devnull)
+        try:
+            ray.init(include_dashboard=False, log_to_driver=False)
+        finally:
+            os.dup2(stderr_fd, 2)
+            os.close(stderr_fd)
 
     set_global_seed(seed)
     config = SimulationConfig()

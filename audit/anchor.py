@@ -17,17 +17,22 @@ import json
 import os
 
 
+_last_nonce: int | None = None
+
+
 def canonical_bytes(payload: dict) -> bytes:
     """Deterministic UTF-8 JSON encoding used for hashing."""
     return json.dumps(payload, indent=2, sort_keys=True).encode("utf-8")
 
 
-def anchor_to_chain(payload: dict) -> dict | None:
+def anchor_to_chain(payload: dict) -> dict | None:  # noqa: PLR0911
     """Hash payload and record the digest on Sepolia as transaction calldata.
 
     Returns a dict with tx_hash, block, and chain on success, or None if
     anchoring is not configured or fails.
     """
+    global _last_nonce
+
     rpc_url = os.getenv("SEPOLIA_RPC_URL")
     private_key = os.getenv("ANCHOR_PRIVATE_KEY")
     if not rpc_url or not private_key:
@@ -48,12 +53,18 @@ def anchor_to_chain(payload: dict) -> dict | None:
         base_fee = w3.eth.get_block("latest")["baseFeePerGas"]
         max_fee = base_fee * 2 + priority_fee
 
+        # Use a local nonce counter to avoid collisions when two transactions
+        # are submitted before the first one is confirmed on-chain.
+        rpc_nonce = w3.eth.get_transaction_count(account.address, "pending")
+        nonce = max(rpc_nonce, (_last_nonce + 1) if _last_nonce is not None else 0)
+        _last_nonce = nonce
+
         tx = {
             "from": account.address,
             "to": account.address,
             "value": 0,
             "data": digest,
-            "nonce": w3.eth.get_transaction_count(account.address, "pending"),
+            "nonce": nonce,
             "gas": 30000,
             "maxFeePerGas": max_fee,
             "maxPriorityFeePerGas": priority_fee,
