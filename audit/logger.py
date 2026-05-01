@@ -39,6 +39,7 @@ class AuditLogger:
         proof_commitments: list[str] | None = None,
         zk_verified: bool | None = None,
         commitment_match: bool | None = None,
+        zk_proof_hash: str | None = None,
         attestation: dict | None = None,
     ) -> None:
         payload: dict = {
@@ -59,6 +60,8 @@ class AuditLogger:
             payload["zk_verified"] = zk_verified
         if commitment_match is not None:
             payload["commitment_match"] = commitment_match
+        if zk_proof_hash is not None:
+            payload["zk_proof_hash"] = zk_proof_hash
         if attestation is not None:
             payload["tee_attestation"] = attestation
 

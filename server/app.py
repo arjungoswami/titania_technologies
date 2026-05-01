@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import flwr as fl
@@ -73,6 +74,7 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
         proof_commitments = None
         zk_verified: bool | None = None
         commitment_match: bool | None = None
+        zk_proof_hash: str | None = None
         attestation = None
 
         if len(results) == 3:
@@ -91,7 +93,7 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
             ) if parameters is not None else np.array([])
 
             if ZK_AVAILABLE:
-                proof_path_str, proof_commitments, zk_verified, commitment_match = (
+                proof_path_str, proof_commitments, zk_verified, commitment_match, zk_proof_hash = (
                     self._generate_and_verify_proof(results, server_round, commitments)
                 )
 
@@ -113,13 +115,14 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
             proof_commitments=proof_commitments,
             zk_verified=zk_verified,
             commitment_match=commitment_match,
+            zk_proof_hash=zk_proof_hash,
             attestation=attestation,
         )
         return parameters, metrics
 
     def _generate_and_verify_proof(
         self, results: list, server_round: int, client_commitments: list[str]
-    ) -> tuple[str | None, list[str] | None, bool, bool | None]:
+    ) -> tuple[str | None, list[str] | None, bool, bool | None, str | None]:
         from zk.prove import prove_round
         from zk.verify import verify_round
 
@@ -129,10 +132,11 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
                 for _, fit_res in results
             ]
             proof_path, embedded = prove_round(params_list, server_round, zk_dir=ZK_DIR)
+            proof_hash = hashlib.sha256(proof_path.read_bytes()).hexdigest()
             valid = verify_round(proof_path, zk_dir=ZK_DIR)
             if not valid:
                 print(f"[ZK] WARNING: proof invalid for round {server_round}")
-                return None, None, False, None
+                return None, None, False, None, None
 
             # Each client sends commitments as "|"-joined G1 points; flatten to a
             # comparable list of individual "x,y" strings.
@@ -144,10 +148,10 @@ class AuditFedAvg(fl.server.strategy.FedAvg):
                     f"client-reported {reported} != witness-embedded {embedded}"
                 )
             print(f"[ZK] Round {server_round} proof verified OK → {proof_path.name}")
-            return str(proof_path), embedded, True, match
+            return str(proof_path), embedded, True, match, proof_hash
         except Exception as exc:
             print(f"[ZK] Proving failed for round {server_round}: {exc}")
-            return None, None, False, None
+            return None, None, False, None, None
 
     def aggregate_evaluate(self, server_round, results, failures):
         loss, metrics = super().aggregate_evaluate(server_round, results, failures)
