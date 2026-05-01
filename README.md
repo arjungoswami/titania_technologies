@@ -44,33 +44,25 @@ python3 -m zk.setup
 
 Artifacts are written to `artifacts/zk/`. This step can take a minute on first run.
 
-### 3. Run the simulation
+### 3. Run the simulation and open the dashboard
+
+**One command — full run with blockchain anchoring:**
+
+```bash
+SEPOLIA_RPC_URL=<your-rpc-url> ANCHOR_PRIVATE_KEY=<your-hex-key> python3 -m server.app && streamlit run dashboard/app.py
+```
+
+The simulation runs first (5 FL rounds, ~1–2 min), anchoring each round's audit log to Ethereum Sepolia. Once it completes, the dashboard opens automatically at `http://localhost:8501`.
 
 **Without blockchain anchoring:**
 
 ```bash
-python3 -m server.app
-```
-
-**With blockchain anchoring (Ethereum Sepolia):**
-
-```bash
-SEPOLIA_RPC_URL=<your-rpc-url> ANCHOR_PRIVATE_KEY=<your-hex-key> python3 -m server.app
+python3 -m server.app && streamlit run dashboard/app.py
 ```
 
 `SEPOLIA_RPC_URL` is an HTTP(S) RPC endpoint (Infura, Alchemy, or a public Sepolia node). `ANCHOR_PRIVATE_KEY` is the hex private key of a wallet holding enough Sepolia ETH for gas. If either variable is absent, anchoring is silently skipped and everything else runs normally.
 
 Per-round audit logs are written to `artifacts/audit/` as the simulation progresses.
-
-### 4. Launch the dashboard
-
-In a second terminal (can be started before or during the simulation):
-
-```bash
-streamlit run dashboard/app.py
-```
-
-Open `http://localhost:8501` in a browser. The dashboard reads from `artifacts/audit/` and updates as rounds complete.
 
 ### 5. Centralized baseline (optional sanity check)
 
