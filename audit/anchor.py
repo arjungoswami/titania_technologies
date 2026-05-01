@@ -44,6 +44,10 @@ def anchor_to_chain(payload: dict) -> dict | None:
         account = w3.eth.account.from_key(private_key)
         digest = hashlib.sha256(canonical_bytes(payload)).digest()
 
+        priority_fee = w3.to_wei(1, "gwei")
+        base_fee = w3.eth.get_block("latest")["baseFeePerGas"]
+        max_fee = base_fee * 2 + priority_fee
+
         tx = {
             "from": account.address,
             "to": account.address,
@@ -51,8 +55,8 @@ def anchor_to_chain(payload: dict) -> dict | None:
             "data": digest,
             "nonce": w3.eth.get_transaction_count(account.address),
             "gas": 30000,
-            "maxFeePerGas": w3.eth.gas_price * 2,
-            "maxPriorityFeePerGas": w3.to_wei(1, "gwei"),
+            "maxFeePerGas": max_fee,
+            "maxPriorityFeePerGas": priority_fee,
             "chainId": 11155111,  # Sepolia
         }
         signed = account.sign_transaction(tx)
