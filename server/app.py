@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import hashlib
+import logging
+import warnings
 from pathlib import Path
 
 import flwr as fl
@@ -18,6 +20,11 @@ from tee.attest import attest_round
 from zk.setup import ZK_DIR, setup_complete
 
 ZK_AVAILABLE = setup_complete()
+
+
+class _DeprecatedFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        return "DEPRECATED FEATURE" not in record.getMessage()
 
 
 def weighted_average(metrics: list[tuple[int, dict[str, float]]]) -> dict[str, float]:
@@ -188,6 +195,10 @@ def build_strategy(audit_logger: AuditLogger) -> AuditFedAvg:
 
 
 def run_simulation(seed: int = 99) -> None:
+    import ray
+    if not ray.is_initialized():
+        ray.init(include_dashboard=False, log_to_driver=False)
+
     set_global_seed(seed)
     config = SimulationConfig()
     audit_logger = AuditLogger(base_dir=Path("artifacts/audit"))
@@ -197,19 +208,24 @@ def run_simulation(seed: int = 99) -> None:
     client_app = fl.client.ClientApp(client_fn=client_fn)
     strategy = build_strategy(audit_logger=audit_logger)
 
-    fl.simulation.run_simulation(
-        client_app=client_app,
-        num_supernodes=config.num_hospitals,
-        backend_name="ray",
-        server_app=fl.server.ServerApp(
-            server_fn=lambda context: fl.server.ServerAppComponents(
-                config=fl.server.ServerConfig(num_rounds=config.num_rounds),
-                strategy=strategy,
-            )
-        ),
-        backend_config=backend_config,
-        verbose_logging=False,
-    )
+    _filter = _DeprecatedFilter()
+    logging.getLogger("flwr").addFilter(_filter)
+    try:
+        fl.simulation.run_simulation(
+            client_app=client_app,
+            num_supernodes=config.num_hospitals,
+            backend_name="ray",
+            server_app=fl.server.ServerApp(
+                server_fn=lambda context: fl.server.ServerAppComponents(
+                    config=fl.server.ServerConfig(num_rounds=config.num_rounds),
+                    strategy=strategy,
+                )
+            ),
+            backend_config=backend_config,
+            verbose_logging=False,
+        )
+    finally:
+        logging.getLogger("flwr").removeFilter(_filter)
 
 
 if __name__ == "__main__":
