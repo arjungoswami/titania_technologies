@@ -268,6 +268,8 @@ def run_simulation(seed: int = 99) -> None:
         flwr_logger.removeFilter(_dep_filter)
         flwr_logger.removeFilter(_init_filter)
 
+    print("\n  Dashboard → http://localhost:8501\n")
+
 
 if __name__ == "__main__":
     run_simulation()

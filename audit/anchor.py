@@ -55,27 +55,36 @@ def anchor_to_chain(payload: dict) -> dict | None:  # noqa: PLR0911
         base_fee = w3.eth.get_block("latest")["baseFeePerGas"]
         max_fee = base_fee * 2 + priority_fee
 
-        # Use a local nonce counter to avoid collisions when two transactions
-        # are submitted before the first one is confirmed on-chain.
+        # Start from whichever nonce is higher: what the RPC reports (pending)
+        # or one above the last nonce we used locally. Retry up to 3 times,
+        # incrementing on nonce-too-low rejections from the node.
         rpc_nonce = w3.eth.get_transaction_count(account.address, "pending")
-        nonce = max(rpc_nonce, (_last_nonce + 1) if _last_nonce is not None else 0)
-        _last_nonce = nonce
+        nonce = max(rpc_nonce, (_last_nonce + 1) if _last_nonce is not None else rpc_nonce)
 
-        tx = {
-            "from": account.address,
-            "to": account.address,
-            "value": 0,
-            "data": digest,
-            "nonce": nonce,
-            "gas": 30000,
-            "maxFeePerGas": max_fee,
-            "maxPriorityFeePerGas": priority_fee,
-            "chainId": 11155111,  # Sepolia
-        }
-        signed = account.sign_transaction(tx)
-        tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)
+        for attempt in range(3):
+            _last_nonce = nonce
+            tx = {
+                "from": account.address,
+                "to": account.address,
+                "value": 0,
+                "data": digest,
+                "nonce": nonce,
+                "gas": 30000,
+                "maxFeePerGas": max_fee,
+                "maxPriorityFeePerGas": priority_fee,
+                "chainId": 11155111,  # Sepolia
+            }
+            try:
+                signed = account.sign_transaction(tx)
+                tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)
+                break
+            except Exception as exc:
+                if "nonce" in str(exc).lower() and attempt < 2:
+                    nonce += 1
+                    continue
+                raise
+
         receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=120)
-
         result = {
             "tx_hash": tx_hash.hex(),
             "block": receipt["blockNumber"],
