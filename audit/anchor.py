@@ -53,7 +53,7 @@ def anchor_to_chain(payload: dict) -> dict | None:
             "to": account.address,
             "value": 0,
             "data": digest,
-            "nonce": w3.eth.get_transaction_count(account.address),
+            "nonce": w3.eth.get_transaction_count(account.address, "pending"),
             "gas": 30000,
             "maxFeePerGas": max_fee,
             "maxPriorityFeePerGas": priority_fee,
