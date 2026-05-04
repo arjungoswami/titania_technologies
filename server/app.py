@@ -4,6 +4,9 @@ import hashlib
 import logging
 import os
 import warnings
+
+from dotenv import load_dotenv
+load_dotenv()
 from pathlib import Path
 
 # Suppress noisy third-party warnings before any imports trigger them.
